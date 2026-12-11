@@ -3,9 +3,7 @@ package ui.list
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,20 +33,8 @@ fun ListScreen(
     onToggleLanguage: () -> Unit,
     onOpenFavorites: () -> Unit,
     modifier: Modifier = Modifier,
-    lazyListState: LazyListState = rememberLazyListState(),
 ) {
     val visible = state.filtered
-
-    val nearEnd by remember(lazyListState) {
-        derivedStateOf {
-            val info = lazyListState.layoutInfo
-            val last = info.visibleItemsInfo.lastOrNull()?.index ?: -1
-            info.totalItemsCount > 0 && last >= info.totalItemsCount - 3
-        }
-    }
-    LaunchedEffect(nearEnd, state.isLoading, state.endReached, state.error, visible.size) {
-        if (nearEnd && !state.isLoading && !state.endReached && state.error == null) onLoadMore()
-    }
 
     Scaffold(
         modifier = modifier,
@@ -56,13 +42,9 @@ fun ListScreen(
             TopAppBar(
                 title = { Text(stringResource(Res.string.app_title)) },
                 actions = {
-                    IconButton(onClick = onOpenFavorites) {
-                        Text("★", color = MaterialTheme.colorScheme.primary)
-                    }
+                    IconButton(onClick = onOpenFavorites) { Text("★", color = MaterialTheme.colorScheme.primary) }
                     TextButton(onClick = onToggleTheme) { Text(stringResource(Res.string.theme_toggle)) }
-                    TextButton(onClick = onToggleLanguage) {
-                        Text(if (language == "ru") "EN" else "RU")
-                    }
+                    TextButton(onClick = onToggleLanguage) { Text(if (language == "ru") "EN" else "RU") }
                 },
             )
         },
@@ -75,18 +57,16 @@ fun ListScreen(
                 label = { Text(stringResource(Res.string.search_hint)) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
+            
             Box(Modifier.fillMaxSize()) {
                 when {
-                    state.error != null && visible.isEmpty() ->
-                        ErrorMessage(state.error!!, onRetry, Modifier.align(Alignment.Center))
-                    state.isLoading && visible.isEmpty() ->
-                        LoadingIndicator(Modifier.align(Alignment.Center))
+                    state.error != null && visible.isEmpty() -> ErrorMessage(state.error!!, onRetry, Modifier.align(Alignment.Center))
+                    state.isLoading && visible.isEmpty() -> LoadingIndicator(Modifier.align(Alignment.Center))
                     visible.isEmpty() -> EmptyState(Modifier.align(Alignment.Center))
                     else -> LazyColumn(
-                        state = lazyListState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         items(items = visible, key = { it.name }) { crate ->
                             CrateItem(crate, favoritesState, onClick = { onItemClick(crate) })
@@ -104,31 +84,15 @@ fun ListScreen(
 @Composable
 private fun CrateItem(crate: Crate, favoritesState: FavoritesState, onClick: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("${crate.name}  ${crate.version}", style = MaterialTheme.typography.titleMedium)
                 IconButton(onClick = { favoritesState.toggleFavorite(crate.name) }) {
-                    Text(
-                        text = if (favoritesState.isFavorite(crate.name)) "★" else "☆",
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Text(text = if (favoritesState.isFavorite(crate.name)) "★" else "☆", color = MaterialTheme.colorScheme.primary)
                 }
             }
-            Text(
-                text = crate.description ?: stringResource(Res.string.description_missing),
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = "${stringResource(Res.string.downloads)}: ${formatNumber(crate.downloads)}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(text = crate.description ?: stringResource(Res.string.description_missing), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(text = "${stringResource(Res.string.downloads)}: ${formatNumber(crate.downloads)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

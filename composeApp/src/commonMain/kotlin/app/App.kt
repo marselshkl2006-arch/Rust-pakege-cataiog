@@ -5,12 +5,13 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
@@ -41,12 +42,11 @@ private const val SLIDE_MS = 300
 @Composable
 fun App() {
     val systemDark = isSystemInDarkTheme()
-    val appState: AppState = viewModel { AppState(isDarkTheme = systemDark) }
+    val appState: AppState = viewModel { AppState() }
     val listState: ListState = viewModel { ListState() }
     val favoritesState: FavoritesState = viewModel { FavoritesState() }
     
     val navigator = remember { Navigator() }
-    val listScrollState = rememberLazyListState()
 
     val api = remember { CratesApi(createCratesClient(), Cache()) }
     DisposableEffect(api) { onDispose { api.close() } }
@@ -90,7 +90,6 @@ fun App() {
                                 onToggleTheme = { appState.toggleTheme() },
                                 onToggleLanguage = { appState.changeLanguage(if (appState.language == "ru") "en" else "ru") },
                                 onOpenFavorites = { navigator.navigateTo(Screen.Favorites) },
-                                lazyListState = listScrollState,
                             )
                         }
                         entry<Screen.Favorites> {
