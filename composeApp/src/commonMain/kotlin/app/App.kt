@@ -5,13 +5,16 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
@@ -39,6 +42,7 @@ import ui.owner.OwnerState
 
 private const val SLIDE_MS = 300
 
+@OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun App() {
     val systemDark = isSystemInDarkTheme()
@@ -47,6 +51,7 @@ fun App() {
     val favoritesState: FavoritesState = viewModel { FavoritesState() }
     
     val navigator = remember { Navigator() }
+    val sceneStrategy = rememberListDetailSceneStrategy<Screen>()
 
     val api = remember { CratesApi(createCratesClient(), Cache()) }
     DisposableEffect(api) { onDispose { api.close() } }
@@ -58,6 +63,7 @@ fun App() {
                 NavDisplay(
                     backStack = navigator.backStack,
                     onBack = { navigator.goBack() },
+                    sceneStrategies = listOf(sceneStrategy), // <-- ВОТ ЗДЕСЬ ИСПРАВЛЕНО
                     transitionSpec = {
                         slideInHorizontally(tween(SLIDE_MS)) { it } togetherWith
                             slideOutHorizontally(tween(SLIDE_MS)) { -it / 3 }
@@ -71,7 +77,11 @@ fun App() {
                             slideOutHorizontally(tween(SLIDE_MS)) { it }
                     },
                     entryProvider = entryProvider {
-                        entry<Screen.List> {
+                        entry<Screen.List>(
+                            metadata = ListDetailSceneStrategy.listPane(
+                                detailPlaceholder = { Text("Выберите крейт из списка слева") }
+                            )
+                        ) {
                             val scope = rememberCoroutineScope()
                             LaunchedEffect(listState.query) {
                                 if (listState.needsReload()) {
@@ -99,7 +109,9 @@ fun App() {
                                 onBack = { navigator.goBack() }
                             )
                         }
-                        entry<Screen.Detail> { route ->
+                        entry<Screen.Detail>(
+                            metadata = ListDetailSceneStrategy.detailPane()
+                        ) { route ->
                             val state: DetailState = viewModel(key = route.crateName) { DetailState() }
                             var retry by remember { mutableIntStateOf(0) }
                             LaunchedEffect(route.crateName, retry) {
