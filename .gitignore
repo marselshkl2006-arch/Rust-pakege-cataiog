@@ -17,4 +17,5 @@ node_modules/
 !*.xcodeproj/project.xcworkspace/
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
-kotlin-js-store/
+favorites.txt
+favorites.txt

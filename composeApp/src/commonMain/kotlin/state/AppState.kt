@@ -4,36 +4,28 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import data.storage.KeyValueStorage
 
 @Stable
-class AppState(
-    isDarkTheme: Boolean = false,
-    language: String = "ru",
-    useMocks: Boolean = true,
-) {
-    var isDarkTheme by mutableStateOf(isDarkTheme)
+class AppState : ViewModel() {
+    private val storage = KeyValueStorage()
+
+    var isDarkTheme by mutableStateOf(storage.getString("theme") == "dark")
         private set
 
-    /** "ru" or "en". */
-    var language by mutableStateOf(language)
-        private set
-
-    /** true = hand-written MockData, false = real crates.io API. */
-    var useMocks by mutableStateOf(useMocks)
+    var language by mutableStateOf(storage.getString("lang") ?: "ru")
         private set
 
     fun toggleTheme() {
         isDarkTheme = !isDarkTheme
+        storage.putString("theme", if (isDarkTheme) "dark" else "light")
     }
 
-    
     fun changeLanguage(language: String) {
         require(language in SUPPORTED_LANGUAGES) { "Unsupported language: $language" }
         this.language = language
-    }
-
-    fun toggleDataSource() {
-        useMocks = !useMocks
+        storage.putString("lang", language)
     }
 
     companion object {

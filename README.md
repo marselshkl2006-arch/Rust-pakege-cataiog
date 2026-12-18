@@ -1,39 +1,36 @@
-# crates-catalog
+# Crates Catalog (KMP)
 
-Kotlin Multiplatform + Compose Multiplatform catalog of Rust crates (data model and API: crates.io).
-Navigation 3 (JetBrains), Ktor, kotlinx.serialization, Compose resources (RU + EN).
+Кроссплатформенное приложение «Каталог крейтов» на Kotlin Multiplatform + Compose Multiplatform.
 
-## Requirements
-- JDK 17+ (the Gradle wrapper downloads Gradle 9.6.1 itself)
-- Internet access on first build (dependencies, Node/Yarn for the Wasm target)
-- Python 3 for `tools/check-strings.py`
+## Таргеты
+Проект собирается под **два таргета**:
+- Desktop (JVM)
+- Web (Wasm)
 
-## Run
-```
-./gradlew :desktopApp:run                      # Desktop (main target)
-./gradlew :webApp:wasmJsBrowserDevelopmentRun  # Web (Wasm), opens in the browser
-```
-On Windows use `gradlew.bat`.
+Android-таргет в этой итерации не настроен (нет Android SDK/плагинов),
+поэтому `androidApp` не включён в сборку. iOS не включён (нет macOS).
 
-## Check
-```
-./gradlew :composeApp:jvmTest      # unit tests (API with MockEngine, mock data, list filtering)
-python tools/check-strings.py      # EN/RU key parity
-```
+## Стек
+- **Сеть:** Ktor, kotlinx.serialization, DTO с мапперами.
+- **Хранилище:** собственный `KeyValueStorage` через `expect/actual`.
+  - JVM: файловый стор в `~/.crates_catalog_data` (`java.io.File`).
+  - Web: `localStorage` браузера.
+- **Навигация:** Navigation 3 (`NavDisplay`), типизированные `@Serializable` маршруты.
+- **Адаптив (Master-Detail):** `rememberListDetailSceneStrategy()` из
+  Material3 Adaptive Navigation3, метаданные `ListPane` / `DetailPane`.
+- **Состояние:** ViewModel (`lifecycle-viewmodel-compose`).
 
-## Layout
-- `composeApp` - shared code (`commonMain`: app, model, data, navigation, state, theme, ui, composeResources)
-- `desktopApp` - JVM entry point
-- `webApp` - Wasm entry point
+## Запуск
+```bash
+./gradlew :desktopApp:run
+./gradlew :webApp:wasmJsBrowserDevelopmentRun
+Проверки
+bash
+./gradlew :composeApp:jvmTest
+python3 tools/check-strings.py
+Структура
+composeApp/ — общий код (commonMain) и платформенные actual-реализации
 
-## Mock <-> network
-The top-bar button "Mock data / crates.io" flips `AppState.useMocks`; `CratesRepository` reads the flag on every
-call, so the UI is identical for both sources. Default: mocks. On Web the real API may be blocked by CORS.
+desktopApp/ — точка входа Desktop
 
-## Not in v1 (by design)
-No persistence (theme/language/data source live in memory), no width-adaptive layouts, no deep links / address bar
-integration, catalog data is not translated.
-
-## Targets
-Only Desktop (JVM) and Web (Wasm) are configured. Android and iOS are not included: they need the Android SDK /
-Xcode and cannot be build-checked on a Desktop-first setup.
+webApp/ — точка входа Web

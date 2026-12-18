@@ -23,9 +23,9 @@ kotlin {
             implementation(libs.compose.ui)
             implementation(libs.compose.components.resources)
 
-            // Navigation 3 (JetBrains, org.jetbrains.androidx.navigation3 - NOT Google's androidx.navigation3)
             implementation(libs.navigation3.ui)
-            
+            implementation(libs.material3.adaptive.navigation3)
+            implementation(libs.lifecycle.viewmodel.compose)
 
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.content.negotiation)
@@ -51,5 +51,6 @@ kotlin {
 }
 
 compose.resources {
+    publicResClass = true
     packageOfResClass = "cratescatalog.res"
 }
